@@ -417,6 +417,15 @@ public class CameraXSession {
             if (provider == null || !provider.hasCamera(widest)) {
                 return widest;
             }
+            if ("SM-G998B".equals(Build.MODEL)) {
+                for (CameraInfo info : provider.getAvailableCameraInfos()) {
+                    if ("2".equals(Camera2CameraInfo.from(info).getCameraId())) {
+                        widestBackCameraSelectorCache = info.getCameraSelector();
+                        return widestBackCameraSelectorCache;
+                    }
+                }
+            }
+
             float widestZoom = minZoomRatio(provider.getCameraInfo(widest)) - WIDER_CAMERA_MARGIN;
             for (CameraInfo info : provider.getAvailableCameraInfos()) {
                 if (info.getLensFacing() != CameraSelector.LENS_FACING_BACK) {

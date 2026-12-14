@@ -1,0 +1,57 @@
+name: UltraGram Test Build
+
+on:
+  push:
+    branches: [s21-camera]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        run: |
+          sdkmanager "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.1.2"
+
+      - name: Test configuration
+        run: |
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair \
+            -keystore TMessagesProj/config/exteraGram.jks \
+            -alias ultra \
+            -storepass testonly123 \
+            -keypass testonly123 \
+            -keyalg RSA -keysize 2048 \
+            -validity 3650 \
+            -dname "CN=UltraGram Test"
+
+          cat > API_KEYS <<'KEYS'
+          APP_ID = 123456
+          APP_HASH = "00000000000000000000000000000000"
+          MAPS_V2_API = unused
+          SIGNING_KEY_PASSWORD = testonly123
+          SIGNING_KEY_ALIAS = ultra
+          SIGNING_KEY_STORE_PASSWORD = testonly123
+          KEYS
+
+      - name: Build ARM64
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:assembleLiteArm64Debug --no-daemon --max-workers=2 --stacktrace
